@@ -239,3 +239,32 @@ fn native_binary_version_help_and_errors_are_streamed_once() {
 }
 
 const INSTALL_TEXT: &str = "Install the shazam-cli skill using the Skills CLI:\n\n  npx skills add alexgorbatchev/shazam-cli --skill shazam-cli\n\nSkill:\n\n  https://github.com/alexgorbatchev/shazam-cli/tree/main/skills/shazam-cli\n";
+
+#[test]
+fn shared_cli_commands_expose_completion_and_skill_install() {
+    let invoke = |agent: &str, args: &[&str]| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_shazam-cli"))
+            .env("AGENT", agent)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let bash = invoke("0", &["completion", "bash"]);
+    assert!(
+        bash.status.success(),
+        "{}",
+        String::from_utf8_lossy(&bash.stderr)
+    );
+    assert!(bash.stderr.is_empty());
+    let script = String::from_utf8(bash.stdout).unwrap();
+    assert!(script.contains("complete "));
+    assert!(script.contains("skill"));
+    assert!(script.contains("install"));
+    let agent = invoke("1", &["completion", "bash"]);
+    assert!(agent.status.success());
+    assert_eq!(agent.stdout, script.as_bytes());
+
+    let install = invoke("0", &["help", "skill", "install"]);
+    assert!(install.status.success());
+    assert!(String::from_utf8(install.stdout).unwrap().contains("<dir>"));
+}

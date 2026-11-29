@@ -136,7 +136,10 @@ pub async fn execute_with(
         writeln!(out, "{}", env!("CARGO_PKG_VERSION"))?;
         return Ok(());
     }
-    if cli_command_kit::write_skill(&command(mode)?, matches, &help_options(), &mut &mut *out)? {
+    let root = command(mode)?;
+    if cli_command_kit::write_completion(&root, matches, &mut &mut *out)?
+        || cli_command_kit::write_skill(&root, matches, &help_options(), &mut &mut *out)?
+    {
         return Ok(());
     }
     if let Some(("cache", sub)) = matches.subcommand() {

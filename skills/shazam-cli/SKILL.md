@@ -4,7 +4,7 @@ description: Use when listing, refreshing, exporting or managing a Shazam histor
 author: alexgorbatchev
 metadata:
   created_on: 2026-10-14 08:50
-  last_modified: 2026-11-22 14:18
+  last_modified: 2026-11-29 01:00
   status: current
 ---
 
@@ -21,6 +21,12 @@ For an explicit refresh, supply an existing session through `SHAZAM_COOKIE` and 
 Treat exit 0 as success, 1 as a runtime failure, 2 as invalid arguments and 130 as cancellation. Keep stdout data and stderr diagnostics distinct. Cache status reports `empty`, `corrupt` or `ready`; a corrupt status is an observation with exit 0, while filesystem access errors fail.
 
 The source tool is archived because desktop Shazam login was removed. Use an already usable session or the cache. Rust artifacts and this local Rust skill are unpublished; the printed GitHub pointer names the canonical source location with publication pending.
+
+## Skill installation and shell completion
+
+- `shazam-cli skill install <dir>` downloads the configured skill and its companion files using Git. It creates missing parent directories, rejects an existing `<dir>/shazam-cli`, and prints `installed: <path>` on success.
+- `shazam-cli completion <shell>` writes the script to stdout in either output mode. Shells are `bash`, `elvish`, `fish`, `powershell`, and `zsh`.
+- `shazam-cli help skill install` and `shazam-cli help completion` display the corresponding command help.
 
 ## Contributing fixes
 
