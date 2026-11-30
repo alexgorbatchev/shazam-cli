@@ -22,8 +22,9 @@ async fn cached_library_formats_exports_and_cache_commands_need_no_credentials()
             "Artist - Song Extended Mix",
         ),
         (vec!["shazam-cli", "library", "list"], "title: Song"),
+        (vec!["shazam-cli", "list"], "title: Song"),
         (vec!["shazam-cli", "cache", "status"], "tracks: 1"),
-        (vec!["shazam-cli", "--version"], "0.1.0\n"),
+        (vec!["shazam-cli", "--version"], env!("CARGO_PKG_VERSION")),
         (vec!["shazam-cli", "skill"], INSTALL_TEXT),
     ] {
         let matches = cli::command(Mode::Agent)
@@ -45,6 +46,23 @@ async fn cached_library_formats_exports_and_cache_commands_need_no_credentials()
         .unwrap();
         assert!(String::from_utf8(out).unwrap().contains(contains));
     }
+    let path = dir.path().join("top-level.csv");
+    let matches = cli::command(Mode::Agent)
+        .unwrap()
+        .try_get_matches_from(["shazam-cli", "export", path.to_str().unwrap()])
+        .unwrap();
+    cli::execute_with(
+        &matches,
+        Mode::Agent,
+        &cancel,
+        &store,
+        &client,
+        &mut vec![],
+        &mut vec![],
+    )
+    .await
+    .unwrap();
+    assert!(std::fs::read_to_string(&path).unwrap().contains("Song"));
     let path = dir.path().join("export.json");
     let matches = cli::command(Mode::Agent)
         .unwrap()
@@ -177,7 +195,10 @@ fn native_binary_version_help_and_errors_are_streamed_once() {
             .output()
             .unwrap();
         assert!(version.status.success());
-        assert_eq!(version.stdout, b"0.1.0\n");
+        assert_eq!(
+            version.stdout,
+            concat!(env!("CARGO_PKG_VERSION"), "\n").as_bytes()
+        );
         let skill = Command::new(binary)
             .arg("skill")
             .env("AGENT", agent)

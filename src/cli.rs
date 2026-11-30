@@ -18,6 +18,19 @@ pub fn help_options() -> HelpOptions {
         ..Default::default()
     }
 }
+fn list_command() -> Command {
+    Command::new("list").about("List library tracks")
+}
+fn export_command() -> Command {
+    Command::new("export")
+        .about("Export tracks as JSON or CSV")
+        .arg(
+            Arg::new("file")
+                .value_name("FILE")
+                .required(true)
+                .value_parser(clap::value_parser!(PathBuf)),
+        )
+}
 pub fn command(mode: Mode) -> Result<Command> {
     let mut root = Command::new("shazam-cli")
         .about("Read and export an existing Shazam library session")
@@ -73,18 +86,11 @@ pub fn command(mode: Mode) -> Result<Command> {
             Command::new("library")
                 .about("Read or export library tracks")
                 .subcommand_required(true)
-                .subcommand(Command::new("list").about("List library tracks"))
-                .subcommand(
-                    Command::new("export")
-                        .about("Export tracks as JSON or CSV")
-                        .arg(
-                            Arg::new("file")
-                                .value_name("FILE")
-                                .required(true)
-                                .value_parser(clap::value_parser!(PathBuf)),
-                        ),
-                ),
+                .subcommand(list_command())
+                .subcommand(export_command()),
         )
+        .subcommand(list_command().hide(true))
+        .subcommand(export_command().hide(true))
         .subcommand(
             Command::new("cache")
                 .about("Manage saved library metadata")
@@ -208,9 +214,11 @@ pub async fn execute_with(
         }
         tracks
     };
-    if let Some(("library", sub)) = matches.subcommand()
-        && let Some(("export", sub)) = sub.subcommand()
-    {
+    let selected = match matches.subcommand() {
+        Some(("library", sub)) => sub.subcommand(),
+        selected => selected,
+    };
+    if let Some(("export", sub)) = selected {
         let path = sub.get_one::<PathBuf>("file").unwrap();
         output::export(path, &tracks)?;
         writeln!(

@@ -26,11 +26,11 @@ Require a library subcommand. `--help` renders its complete subtree.
 
 ## `shazam-cli library list`
 
-List tracks using the selected format. `query` prints `Artist - Title` plus the optional suffix. `list` prints `[INDEX] Title - Artist (DATE)`. `csv` prints `Index,Date,Title,Artist,URL` with proper quoting. Human `table` renders a table; agent `table` prints `index`, `date`, `title`, `artist`, `url` key-value records. Missing dates are `N/A`. An empty library emits no track rows.
+Also available as `shazam-cli list`. List tracks using the selected format. `query` prints `Artist - Title` plus the optional suffix. `list` prints `[INDEX] Title - Artist (DATE)`. `csv` prints `Index,Date,Title,Artist,URL` with proper quoting. Human `table` renders a table; agent `table` prints `index`, `date`, `title`, `artist`, `url` key-value records. Missing dates are `N/A`. An empty library emits no track rows.
 
 ## `shazam-cli library export <FILE>`
 
-Require one destination path. A case-insensitive `.json` extension selects a pretty JSON track array; all other extensions select CSV with `Index,Date,Title,Artist,URL,CoverArt,Key`. JSON fields are `key`, `title`, `artist`, optional UTC `timestamp`, `url`, optional `cover_art`. Create destination parents and atomically replace the destination. Print `Exported COUNT tracks to: PATH` on stdout, folding the home prefix to `~` for display.
+Also available as `shazam-cli export <FILE>`. Require one destination path. A case-insensitive `.json` extension selects a pretty JSON track array; all other extensions select CSV with `Index,Date,Title,Artist,URL,CoverArt,Key`. JSON fields are `key`, `title`, `artist`, optional UTC `timestamp`, `url`, optional `cover_art`. Create destination parents and atomically replace the destination. Print `Exported COUNT tracks to: PATH` on stdout, folding the home prefix to `~` for display.
 
 ## `shazam-cli cache`
 
