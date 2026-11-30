@@ -1,44 +1,32 @@
-# shazam-cli Agent Guidelines [ARCHIVED]
+---
+created_on: 2026-10-14 08:50
+last_modified: 2026-10-14 08:50
+status: current
+---
 
-**Status: Archived (Apple removed the desktop login flow from shazam.com, making desktop session cookie extraction unviable for general users).**
+# Shazam history CLI development
 
-Workspace for `shazam-cli` — a Go-based CLI utility (`shazam-cli`) that fetches, displays, exports, and locally caches your Shazam library tracks. It supports manual session cookies or auto-extracting and decrypting cookies natively from local browser profiles (Chrome/Vivaldi/Safari).
+Inherit the parent Rust instructions. This is an independent Cargo package and Git repository.
 
-## Repository & GitHub Releases
-- Public GitHub Repository: [`github.com/alexgorbatchev/shazam-cli`](https://github.com/alexgorbatchev/shazam-cli)
-- Binary name: `shazam-cli`
+## Development
 
-## Installation
-- **Via Go**:
-  ```bash
-  go install github.com/alexgorbatchev/shazam-cli/cmd/shazam-cli@latest
-  ```
+- Build: `just build` writes `bin/shazam-cli`.
+- Run: `just run <args>` or `just run-ai <args>`.
+- Test: `just test`; format this package only: `just fmt`.
+- Gate changes: `just check` runs formatting, strict Clippy and at least 90% line coverage.
+- Any runtime behavior change requires a corresponding test-file change and 90% line coverage; `scripts/` is excluded.
+- Keep evidence in `.tmp/`. Use synthetic SQLite cookie databases and local HTTP servers in tests, never real browser profiles or sessions.
 
-## Shared Commands
-- Build binary: `just build` (outputs `shazam-cli`)
-- Run development: `just run [args]`
-- Tidy dependencies: `just tidy`
-- Run unit tests: `go test -v ./...`
-- Run coverage report: `go test -coverprofile=coverage.out ./...`
+## Contracts
 
-## Architecture Map
-- `cmd/shazam-cli/main.go`: Cobra CLI entrypoint, argument parsing, subcommands (`list`, `export`, `cache`), console printing, formatting (table, list, CSV), and execution flow.
-- `pkg/browser/cookies.go`: Locates Chrome, Vivaldi, and Safari profiles across macOS, Windows, and Linux. Uses `github.com/browserutils/kooky` (via replace) to traverse and decrypt cookie databases on the `shazam.com` domain.
-- `pkg/shazam/client.go`: High-performance HTTP client that calls Shazam's private web endpoint `https://www.shazam.com/services/profile/v1/en-US/US/web/profile` with appropriate cookies, user-agent, and pagination.
-- `pkg/shazam/types.go`: Structs representing Shazam API responses and tags. Includes a robust recursive JSON parser `ParseTracksFromJSON` that dynamically searches for track list nodes to guard against API drift.
-- `pkg/shazam/cache.go`: Manages local JSON persistence under the user's cache folder (`~/.cache/shazam-cli/library.json`), enabling super-fast offline listing.
-
-## CLI Usage (Assuming `shazam-cli` is on PATH)
-- `shazam-cli list`: List all tracks (loads from local cache if initialized).
-- `shazam-cli list -b chrome`: Extract cookie from Chrome, fetch fresh tracks, update cache, and display.
-- `shazam-cli list -b vivaldi`: Extract cookie from Vivaldi, fetch, cache, and display.
-- `shazam-cli list -b safari`: Extract cookie from Safari (macOS only), fetch, cache, and display.
-- `shazam-cli list -o query --suffix "Extended Mix"`: Output list as raw search strings with custom suffixes for downloading.
-- `shazam-cli export <file>`: Export your Shazam library as CSV or JSON (e.g., `export my_lib.csv` or `export my_lib.json`).
-- `shazam-cli cache [status|clear]`: View cache statistics or purge the cached library.
-
-## Mandatory Maintenance Boundaries
-1. **RESILIENT PARSING REQUIREMENT**: Never assume a rigid schema for Shazam's private endpoints. If JSON structure changes, the recursive parser (`types.go:findArrayInMap`) must be maintained to dynamically seek tags/tracks/items arrays in the map.
-2. **SECURE COOKIE HANDLING**: Decrypted cookies must only be kept in-memory and never logged, exported, or persisted to disk. Only the track list meta details may be cached.
-3. **NO BINARIES IN GIT**: Compiled binaries (`shazam-cli`, `shazam-cli.exe`) must always be excluded via `.gitignore`.
-4. **NO TAGS OR RELEASES WITHOUT EXPLICIT USER APPROVAL**: Do NOT create, push, or publish any git tags (e.g. `v0.0.x`) or release workflows until explicitly instructed/requested by the user.
+- Keep the root default library listing. Group explicit library operations under `library` and cache operations under `cache`.
+- Keep `skills/shazam-cli/` synchronized with commands, flags, defaults, environment, streams, exit statuses and side effects. Verify it against the live Clap tree.
+- Cookie precedence is explicit flag, `SHAZAM_COOKIE`, selected browser, then automatic native browser discovery. Cache hits precede credential lookup unless `--no-cache` is supplied.
+- Browser reads select one profile at a time; never merge unrelated session cookies. Use the native request-header context to enforce domain, path, expiry, secure and partition boundaries.
+- Keep browser App-Bound recovery disabled in both Cargo features and request execution policy. Never log, persist or export cookies. Cache only parsed track metadata.
+- The original project is archived because desktop Shazam login was removed. Preserve that limitation and never imply successful authentication or API support from local tests.
+- Treat an explicit empty collection as a completed page. Advance offsets by raw collection length, including entries omitted from display. Preserve earlier cache bytes on any fetch failure.
+- Bound HTTP responses and retain cancellation during requests, bodies and pagination delays. Never replay requests through redirects with session credentials.
+- Export and cache replacement use unique same-directory temporary files and atomic persistence. Propagate output failures.
+- Returned errors are printed exactly once by `main`; keep stdout machine data distinct from diagnostics. Fold displayed home paths.
+- Keep CI and multi-platform release workflows synchronized with the packaged archive layout (`shazam-cli_<Os>_<Arch>.{tar.gz,zip}` and `checksums.txt`). The final Go implementation is preserved on the `go-legacy` branch.

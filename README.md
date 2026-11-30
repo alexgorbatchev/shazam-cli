@@ -1,186 +1,75 @@
-# ⚠️ [ARCHIVED] Apple Completely Ruined This Project ⚠️
+`shazam-cli` lists and exports a Shazam history library from a saved cache or an existing web session. It serves users who already have usable session cookies; the archived source project reports that Shazam removed desktop login, so acquiring a new session through a desktop browser is not generally available.
 
-**This repository is officially archived because Apple, in their infinite corporate "wisdom," decided to completely destroy the desktop login flow on shazam.com.**
+# What It Does
 
-By completely removing the "My Shazam" and sign-in buttons from the desktop web interface and forcing aggressive NextJS 404 redirects on `/myshazam` to promote their mobile apps and Chrome extensions, Apple has turned a simple web-login experience into an absolute UX garbage fire. 
+- **Read history:** Fetch all available library pages using an existing session.
+- **Keep an offline copy:** Save track metadata and list it without contacting Shazam.
+- **Export tracks:** Write JSON or CSV, or print search queries with a chosen suffix.
+- **Manage the cache:** Inspect its state or remove it explicitly.
 
-While the tool is technically complete and beautifully written—featuring native macOS/Linux/Windows cookie decryption, offline caching, and streamlined download pipelines—user session siphoning is now functionally dead for average desktop users who don't feel like tricking user-agents inside developer tools mobile emulators just to log in.
+# How It Works
 
-Thanks for nuking the front door of your own website, Apple. Great job. 🙄
+- Run `shazam-cli` or `shazam-cli library list` to read the saved library first.
+- Add `--no-cache` to fetch fresh pages. Supply `--cookie`, set `SHAZAM_COOKIE`, or select an existing browser profile with `--browser` and `--profile`.
+- Choose `--output query`, `list`, `csv`, or `table`; use `library export FILE` for a persistent export.
 
----
+# How it Really Works
 
-# shazam-cli
+- Fresh requests send the session cookie to Shazam's private profile endpoint. They fetch 100 entries per page, pause 300 ms between full pages and use a 15-second request deadline. Responses are limited to 8 MiB per page.
+- Browser lookup reads one profile at a time and filters cookies for the exact request context. Cookies remain in memory. Windows App-Bound recovery is disabled; protected sessions can be unavailable.
+- Track metadata is saved atomically at the platform cache directory under `shazam-cli/library.json`. A successful empty library replaces stale entries. `--no-cache` bypasses reads; `--no-save` suppresses writes.
+- JSON export retains track keys, titles, artists, optional UTC timestamps, URLs and optional cover-art URLs. CSV exports include `Index,Date,Title,Artist,URL,CoverArt,Key`. An export replaces its destination atomically.
+- Lists and exports go to stdout; fetch diagnostics go to stderr. `AGENT=1` makes table output compact key-value records. Explicit CSV, query and list formats retain their chosen shape.
+- Exit status is 0 for success, 1 for runtime failures, 2 for invalid arguments and 130 for cancellation. Authentication failure preserves the existing cache. Error bodies and cookies are withheld.
 
-A Go command line tool to fetch, list, export, and locally cache your Shazam library tracks. It supports manually specifying your session cookie or automatically extracting and decrypting it from your Google Chrome, Vivaldi, or Safari browser profiles.
+# Installation
 
-## Features
-- **Auto Cookie Extraction**: Reads and decrypts `shazam.com` session cookies natively from Google Chrome, Vivaldi, or Safari profiles on macOS, Windows, and Linux using `kooky`.
-- **Offline JSON Cache**: Locally caches retrieved tracks under `~/.cache/shazam-cli/library.json` so that viewing your library is instantaneous and avoids repeated API requests.
-- **Paginated Fetching**: Automatically paginates through your entire Shazam history (no limits).
-- **Flexible Exports**: Export your library to `.csv` or `.json` files.
-- **Beautiful Outputs**: Prints cleanly structured text tables, simple lists, or raw CSV to stdout.
+Download a prebuilt archive from [GitHub Releases](https://github.com/alexgorbatchev/shazam-cli/releases/latest) (Linux, macOS, and Windows for x86_64 and arm64) and place `shazam-cli` on your `PATH`.
 
-## Installation
-
-### 1. Download Pre-compiled Binary (Recommended)
-
-Download the latest release binary for your operating system and architecture directly from the [GitHub Releases](https://github.com/alexgorbatchev/shazam-cli/releases) page, or download it via the GitHub CLI (`gh`):
-
-```bash
-# Example: Download macOS Apple Silicon (Arm64) binary
-gh release download --repo alexgorbatchev/shazam-cli --pattern "*Darwin_arm64.tar.gz"
-tar -xzf shazam-cli_*_Darwin_arm64.tar.gz
-mv shazam-cli /usr/local/bin/
+```sh
+gh release download --repo alexgorbatchev/shazam-cli --pattern "shazam-cli_Darwin_arm64.tar.gz"
+tar -xzf shazam-cli_Darwin_arm64.tar.gz
+mv shazam-cli ~/.local/bin/
 ```
 
-### 2. Install from Source (Go Developers)
+# Setup
 
-If you have Go installed (version 1.26.5 or later), you can build the utility manually:
+- A usable existing [Shazam](https://www.shazam.com/) session is required for a fresh fetch. `SHAZAM_COOKIE` or `--cookie` supplies it directly; cached operations need no session.
+- Browser extraction depends on the platform's available cookie stores and decryption facilities. Desktop login availability remains an upstream limitation.
 
-```bash
-go install github.com/alexgorbatchev/shazam-cli/cmd/shazam-cli@latest
-```
+# Quick Start
 
-Or clone and build:
-
-```bash
-git clone https://github.com/alexgorbatchev/shazam-cli.git
-cd shazam-cli
-go build -o shazam-cli cmd/shazam-cli/main.go
-```
-
----
-
-## Usage
-
-### 1. Automatic Browser Cookie Retrieval (Recommended)
-
-Make sure you have logged into `shazam.com` in Google Chrome, Vivaldi, or Safari. Run:
-
-```bash
-# Auto-extract from Chrome (Default profile)
-shazam-cli list -b chrome
-
-# Auto-extract from Vivaldi
-shazam-cli list -b vivaldi
-
-# Auto-extract from Safari (macOS only)
-shazam-cli list -b safari
-
-# Specify a custom profile
-shazam-cli list -b vivaldi -p "Profile 2"
-```
-
-### 2. Manual Cookie Passing
-
-If auto-extraction isn't supported on your platform/browser, log into `shazam.com`, copy your full request cookie header, and run:
-
-```bash
-# Via CLI flag
-shazam-cli list -c "ini=...; token=...; shazam_session=..."
-
-# Via Environment Variable
-export SHAZAM_COOKIE="ini=...; token=..."
-shazam-cli
-```
-
-### 3. Displaying and Offline Caching
-
-Once fetched, tracks are saved locally in your user cache folder. Subsequent calls are instantaneous and run fully offline:
-
-```bash
-# Loads instantaneously from local cache!
-shazam-cli list
-
-# Force reload from Shazam API
-shazam-cli list --no-cache
-```
-
-### 4. Custom Output Formats
-
-Toggle output styles via `-o` or `--output`:
-
-```bash
-# Pretty text table (default)
-shazam-cli list -o table
-
-# Simple list (ideal for piping)
-shazam-cli list -o list
-
-# Print standard CSV to stdout
-shazam-cli list -o csv
-
-# Print raw queries (Artist - Title)
-shazam-cli list -o query
-
-# Print raw queries with a custom suffix
-shazam-cli list -o query --suffix "Extended Mix"
-```
-
-### 5. Download Pipeline (Piping into `yt-dlp`)
-
-You can pipe your shazam queries directly into [yt-dlp](https://github.com/yt-dlp/yt-dlp) to automatically search YouTube, find the best quality tracks/remixes, and download them as high-quality MP3s!
-
-```bash
-# Search and download each track as high-quality MP3 (320kbps equivalent)
-shazam-cli list -o query | xargs -I {} yt-dlp --extract-audio --audio-format mp3 --audio-quality 0 "ytsearch1:{}"
-
-# Force search for specific versions or remixes by adding a suffix
-shazam-cli list -o query --suffix "Extended Mix" | xargs -I {} yt-dlp --extract-audio --audio-format mp3 --audio-quality 0 "ytsearch1:{}"
-```
-
-### 6. Exporting Tracks
-
-Export your Shazam library to a file:
-
-```bash
-# Export to CSV (with headers)
-shazam-cli export my_shazams.csv
-
-# Export to pretty-printed JSON
-shazam-cli export my_shazams.json
-```
-
-### 7. Cache Management
-
-To view stats about your local cache or clear it:
-
-```bash
-# Check cache statistics
+```sh
 shazam-cli cache status
-
-# Clear the cached library
-shazam-cli cache clear
+shazam-cli library list --output query --suffix "Extended Mix"
+shazam-cli library export library.json
+AGENT=1 shazam-cli library list
 ```
 
-## Output Examples
-
-### Pretty Table Output (`-o table`, default)
+Sample output for `--output query`:
 
 ```text
-INDEX   DATE         TITLE                              ARTIST                   SHAZAM URL
------   ----         -----                              ------                   ----------
-1       2026-08-07   Around the World                   Daft Punk                https://www.shazam.com/track/549952578
-2       2026-08-06   One More Time                      Daft Punk                https://www.shazam.com/track/549952579
-3       2026-08-05   Harder, Better, Faster, Stronger   Daft Punk                https://www.shazam.com/track/549952580
+Artist - Song Extended Mix
 ```
 
-### Simple List Output (`-o list`)
+# Options & Flags
 
-```text
-[1] Around the World - Daft Punk (2026-08-07)
-[2] One More Time - Daft Punk (2026-08-06)
-[3] Harder, Better, Faster, Stronger - Daft Punk (2026-08-05)
-```
+All flags are global.
 
-### Standard CSV Output (`-o csv`)
+| Flag | Short | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `--cookie <COOKIE>` | `-c` | `SHAZAM_COOKIE`, then browser lookup | Existing session cookie, kept in memory |
+| `--browser <BROWSER>` | `-b` | Automatic lookup | Native browser identifier |
+| `--profile <PROFILE>` | `-p` | `Default` | Selected browser's profile selector |
+| `--output <OUTPUT>` | `-o` | `table` | `table`, `list`, `csv`, or `query` |
+| `--suffix <SUFFIX>` | | Empty | Text appended to query lines |
+| `--no-cache` | | `false` | Bypass saved library reads |
+| `--no-save` | | `false` | Suppress saving fetched metadata |
+| `--version` | | `false` | Print raw version and exit |
+| `--help` | `-h` | `false` | Print command help |
 
-```text
-Index,Date,Title,Artist,URL
-1,2026-08-07 19:26:18,Around the World,Daft Punk,https://www.shazam.com/track/549952578
-2,2026-08-06 15:10:42,One More Time,Daft Punk,https://www.shazam.com/track/549952579
-```
+The offline `shazam-cli skill` command prints the skill installation pointer, and `shazam-cli skill install <dir>` installs it locally.
 
-## License
-MIT
+# License
+
+[MIT](LICENSE), copyright 2026 Alex Gorbatchev.

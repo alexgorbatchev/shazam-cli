@@ -1,11 +1,7 @@
-# Binaries
-/shazam-cli
-/shazam-cli.exe
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Cache / Temp
-.tmp/
-dist/
+/target/
+/bin/
+/.tmp/
+/.env
+/.workspaces/
+*.profraw
+*.profdata
