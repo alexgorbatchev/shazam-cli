@@ -14,7 +14,7 @@ Inherit the parent Rust instructions. This is an independent Cargo package and G
 - Run: `just run <args>` or `just run-ai <args>`.
 - Test: `just test`; format this package only: `just fmt`.
 - Gate changes: `just check` runs formatting, strict Clippy and at least 90% line coverage.
-- Any runtime behavior change requires a corresponding test-file change and 90% line coverage; `scripts/` is excluded.
+- For executable behavior changes, add or update meaningful behavioral tests and apply the coverage scope and metrics in the `programming` skill.
 - Keep evidence in `.tmp/`. Use synthetic SQLite cookie databases and local HTTP servers in tests, never real browser profiles or sessions.
 
 ## Contracts
