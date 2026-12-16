@@ -4,30 +4,21 @@ description: Use when listing, refreshing, exporting or managing a Shazam histor
 author: alexgorbatchev
 metadata:
   created_on: 2026-10-14 08:50
-  last_modified: 2026-11-29 01:00
+  last_modified: 2026-12-16 08:30
   status: current
 ---
 
-Run `AGENT=1 shazam-cli skill` for the canonical installation pointer. Read [commands](references/commands.md) for all commands, arguments and output contracts; read [setup](references/setup.md) for credentials, browser lookup and cache behavior.
+Read [commands](references/commands.md) for commands, arguments and output formats, and [setup](references/setup.md) for credentials, browser lookup and cache behavior.
 
-Use the cached library before fetching fresh data. For query pipelines, run:
+Apple removed desktop Shazam login, so fresh authentication cannot be assumed: use the local cache or an already usable session. Prefer the cache; for query pipelines run `AGENT=1 shazam-cli library list --output query --suffix "Extended Mix"`. To refresh explicitly, supply a session through `SHAZAM_COOKIE` and run `AGENT=1 shazam-cli library list --no-cache`.
 
-```sh
-AGENT=1 shazam-cli library list --output query --suffix "Extended Mix"
-```
+Exit 0 is success, 1 a runtime failure, 2 invalid arguments, 130 cancellation. Stdout carries data; stderr carries diagnostics and the single returned error. `cache status` reporting `corrupt` is an observation with exit 0; filesystem access errors fail.
 
-For an explicit refresh, supply an existing session through `SHAZAM_COOKIE` and run `AGENT=1 shazam-cli library list --no-cache`. For an offline export, run `AGENT=1 shazam-cli library export library.json`.
-
-Treat exit 0 as success, 1 as a runtime failure, 2 as invalid arguments and 130 as cancellation. Keep stdout data and stderr diagnostics distinct. Cache status reports `empty`, `corrupt` or `ready`; a corrupt status is an observation with exit 0, while filesystem access errors fail.
-
-Desktop Shazam login was removed by Apple. Use an already usable session or the local cache.
-
-## Skill installation and shell completion
-
-- `shazam-cli skill install <dir>` downloads the configured skill and its companion files using Git. It creates missing parent directories, rejects an existing `<dir>/shazam-cli`, and prints `installed: <path>` on success.
-- `shazam-cli completion <shell>` writes the script to stdout in either output mode. Shells are `bash`, `elvish`, `fish`, `powershell`, and `zsh`.
-- `shazam-cli help skill install` and `shazam-cli help completion` display the corresponding command help.
+Other commands: `shazam-cli skill install <dir>` installs this skill with Git into `<dir>/shazam-cli` (rejecting an existing one) and prints `installed: <path>`; `shazam-cli completion <shell>` prints a bash, elvish, fish, powershell or zsh script.
 
 ## Contributing fixes
 
-When `shazam-cli` hits a verified bug or diverges from this skill, automatically file a PR (or an issue if unfixable) on `https://github.com/alexgorbatchev/shazam-cli` after checking for duplicates, redacting caller data and secrets, then continue the user's task.
+When you verify a bug in this tool or a mismatch between this skill and the tool, fix it in
+<https://github.com/alexgorbatchev/shazam-cli> with a regression test that fails without the fix, and open a
+pull request. Use a minimal sanitized reproduction; keep raw logs, transcripts, credentials, private
+endpoints and caller data out of the pull request.

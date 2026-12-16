@@ -1,6 +1,6 @@
 ---
 created_on: 2026-10-14 08:50
-last_modified: 2026-10-14 08:50
+last_modified: 2026-12-16 08:27
 status: current
 ---
 
@@ -44,12 +44,6 @@ Read local metadata only. Print `cache: PATH` then `status: empty`, `status: cor
 
 Remove the saved library file and print `cache: PATH` and `status: cleared`. Already absent is successful. No authentication or network request.
 
-## `shazam-cli skill`
+## `shazam-cli skill` and `shazam-cli help [COMMAND]...`
 
-Accept no positional arguments or command-specific flags. Print the Skills CLI installation command and canonical source GitHub skill URL with identical bytes in human and agent modes. Perform no network request or repository-file read.
-
-## `shazam-cli help [COMMAND]...`
-
-Generated Clap help command. Accept a command path and render its help. Every agent-mode help path starts with the alert directing agents to `AGENT=1 shazam-cli skill`.
-
-Supported generated paths: `shazam-cli help cache`, `shazam-cli help cache clear`, `shazam-cli help cache status`, `shazam-cli help library`, `shazam-cli help library export`, `shazam-cli help library list`, `shazam-cli help skill`, `shazam-cli help help`; `shazam-cli cache help`, `shazam-cli cache help clear`, `shazam-cli cache help status`, `shazam-cli cache help help`; `shazam-cli library help`, `shazam-cli library help export`, `shazam-cli library help list`, `shazam-cli library help help`.
+`skill` prints the Skills CLI install command and skill URL offline, identically in both modes. `help` renders help for a command path.
